@@ -12,6 +12,10 @@ It has two parts:
 
 Tested on a Samsung S95C (2023, Tizen 9.0 firmware 2220) with Home Assistant 2026.10.
 
+On older TVs `webapis.postPlainNotification` either does not exist (2020, Tizen 5.5) or
+returns without showing anything (2022, Tizen 6.5); see [issue #1](https://github.com/LarsNorgaard/samsung-tv-notify/issues/1). For Tizen 6.5 there is a native version of the
+TV app, see [Older TVs: the native app](#older-tvs-the-native-app).
+
 ## Limitations
 
 - **Text only.** Banners show a title and a message. Tizen's notification APIs that third-party
@@ -62,6 +66,37 @@ Samsung account.
    docker exec -e TV_SDB=<TV-IP>:26101 tvnotify /work/scripts/deploy.sh
    ```
    Check it: `curl http://<TV-IP>:8099/health` should return `{"ok":true}`.
+
+## Older TVs: the native app
+
+`tv-app-native/` is a small Tizen .NET app with the same app ID (`HAnotifyPC.HANotify`), port and
+API as `tv-app`, so the integration works with it unchanged. Instead of the TV's banner it draws its
+own card in the top-right corner, in a window of type `Notification`, over whatever is playing.
+
+Tested on a Samsung QE65Q80BATXXC (2022, Tizen 6.5, .NET Core 3.1.3) over a playing Jellyfin video:
+the card shows and playback continues.
+
+- It replaces the web app: both use the package `HAnotifyPC`. Uninstall the web app first
+  (`sdb shell 0 vd_appuninstall HAnotifyPC.HANotify`).
+- Starting it sends the app that is in front to the background once, like the web app's dark
+  screen. After that, cards show without interrupting anything. It kept running through
+  standby (remote power off and on); after a real restart the integration starts it again.
+- The build signs it with the Tizen SDK's own developer certificate. A TV in developer mode
+  accepted that; no Samsung certificate is needed.
+
+To install it, do steps 1 to 3 of *Install the TV app* (developer mode, tool container, connect),
+skip the Samsung certificate, then run these from the repository root (step 2 left you in `tv-app/`):
+
+```bash
+docker run --rm -v "$PWD/tv-app-native":/src -w /src mcr.microsoft.com/dotnet/sdk:6.0 dotnet build -c Release
+cp tv-app-native/bin/Release/tizen90/HAnotifyPC-0.4.0.tpk tv-app/
+docker exec tvnotify sdb shell 0 mkdir -p /home/owner/share/tmp/sdk_tools
+docker exec tvnotify sdb push /work/HAnotifyPC-0.4.0.tpk /home/owner/share/tmp/sdk_tools/HAnotifyPC.tpk
+docker exec tvnotify sdb shell 0 vd_appinstall HAnotifyPC.HANotify /home/owner/share/tmp/sdk_tools/HAnotifyPC.tpk
+```
+
+Check it the same way: `curl http://<TV-IP>:8099/health` returns `{"ok":true}` after the app has
+been launched once.
 
 ## Install the integration
 

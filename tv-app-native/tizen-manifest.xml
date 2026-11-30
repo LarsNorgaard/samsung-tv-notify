@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns="http://tizen.org/ns/packages" api-version="6.5" package="HAnotifyPC" version="0.4.0">
+  <profile name="tv" />
+  <ui-application appid="HAnotifyPC.HANotify" exec="HaNotify.dll" type="dotnet" multiple="false" taskmanage="false" launch_mode="single">
+    <label>HA Notify</label>
+    <icon>icon.png</icon>
+    <background-category value="background-network" />
+  </ui-application>
+  <privileges>
+    <privilege>http://tizen.org/privilege/internet</privilege>
+    <privilege>http://tizen.org/privilege/window.priority.set</privilege>
+  </privileges>
+</manifest>
